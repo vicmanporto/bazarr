@@ -119,7 +119,10 @@ class SubsourceProvider(ProviderRetryMixin, Provider, ProviderSubtitleArchiveMix
             raise ConfigurationError('Api_key must be specified')
 
         self.session = Session()
-        self.session.headers = {'User-Agent': os.environ.get("SZ_USER_AGENT", "Sub-Zero/2")}
+        self.session.headers = {
+            'User-Agent': os.environ.get("SZ_USER_AGENT", "Sub-Zero/2"),
+            'X-API-Key': api_key
+        }
         self.api_key = api_key
         self.video = None
         self._started = None
@@ -153,14 +156,12 @@ class SubsourceProvider(ProviderRetryMixin, Provider, ProviderSubtitleArchiveMix
 
         if imdb_id:
             parameters = {
-                'api_key': self.api_key,
                 'searchType': 'imdb',
                 'imdb': imdb_id,
             }
             logger.debug(f'Searching using this imdb ID: {imdb_id}')
         else:
             parameters = {
-                'api_key': self.api_key,
                 'searchType': 'text',
                 'q': title.lower(),
             }
@@ -184,7 +185,6 @@ class SubsourceProvider(ProviderRetryMixin, Provider, ProviderSubtitleArchiveMix
             logger.debug(f'No results for IMDb ID {imdb_id}. Falling back to text search for: {title}')
             
             parameters = {
-                'api_key': self.api_key,
                 'searchType': 'text',
                 'q': title.lower(),
             }
@@ -290,7 +290,6 @@ class SubsourceProvider(ProviderRetryMixin, Provider, ProviderSubtitleArchiveMix
         logger.debug(f'Searching for this language: {language}')
 
         parameters = (
-            ('api_key', self.api_key),
             ('language', language_name.lower()),
             ('limit', 100),
             ('movieId', title_id)
@@ -584,7 +583,7 @@ class SubsourceProvider(ProviderRetryMixin, Provider, ProviderSubtitleArchiveMix
         :rtype: Response
         """
         return self.retry(
-            lambda: self.session.get(download_link, params={'api_key': self.api_key}, timeout=30),
+            lambda: self.session.get(download_link, timeout=30),
             amount=retry_amount,
             retry_timeout=retry_timeout
         )
